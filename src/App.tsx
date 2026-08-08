@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { WorkoutTemplate } from "./types";
+import type { WorkoutCategory, WorkoutTemplate } from "./types";
 import { getActiveSession, getTemplates } from "./storage";
 import Home from "./components/Home";
 import WorkoutBuilder from "./components/WorkoutBuilder";
@@ -9,7 +9,7 @@ import HistoryDetail from "./components/HistoryDetail";
 
 type View =
   | { name: "home" }
-  | { name: "builder"; templateId: string | null }
+  | { name: "builder"; templateId: string | null; initialCategory: WorkoutCategory }
   | { name: "session"; templateId: string }
   | { name: "history" }
   | { name: "historyDetail"; sessionId: string };
@@ -35,8 +35,11 @@ export default function App() {
       <Home
         templates={templates}
         onStart={(templateId) => setView({ name: "session", templateId })}
-        onEdit={(templateId) => setView({ name: "builder", templateId })}
-        onNew={() => setView({ name: "builder", templateId: null })}
+        onEdit={(templateId) => {
+          const template = templates.find((t) => t.id === templateId);
+          setView({ name: "builder", templateId, initialCategory: template?.category ?? "strength" });
+        }}
+        onNew={(category) => setView({ name: "builder", templateId: null, initialCategory: category })}
         onHistory={() => setView({ name: "history" })}
         onTemplatesChanged={refreshTemplates}
       />
@@ -47,6 +50,7 @@ export default function App() {
     return (
       <WorkoutBuilder
         templateId={view.templateId}
+        initialCategory={view.initialCategory}
         onDone={() => {
           refreshTemplates();
           setView({ name: "home" });

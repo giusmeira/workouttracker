@@ -1,5 +1,7 @@
 export type Difficulty = "easy" | "medium" | "hard" | null;
 
+export type WorkoutCategory = "strength" | "cardio";
+
 export interface ExerciseDef {
   id: string;
   name: string;
@@ -12,6 +14,7 @@ export interface WorkoutTemplate {
   id: string;
   name: string;
   eyebrow: string;
+  category: WorkoutCategory;
   exercises: ExerciseDef[];
   createdAt: string;
 }

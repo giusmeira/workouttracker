@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Trash2, Plus } from "lucide-react";
-import type { ExerciseDef, WorkoutTemplate } from "../types";
+import { Activity, ArrowDown, ArrowLeft, ArrowUp, Dumbbell, Trash2, Plus } from "lucide-react";
+import type { ExerciseDef, WorkoutCategory, WorkoutTemplate } from "../types";
 import { getTemplates, upsertTemplate } from "../storage";
 
 interface Props {
   templateId: string | null;
+  initialCategory: WorkoutCategory;
   onDone: () => void;
   onCancel: () => void;
 }
@@ -19,16 +20,23 @@ function slugify(name: string) {
   );
 }
 
-function newExercise(): ExerciseDef {
-  return { id: `ex_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, name: "", sets: 3, reps: "10-12", rest: "60s" };
+function newExercise(category: WorkoutCategory): ExerciseDef {
+  return {
+    id: `ex_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    name: "",
+    sets: category === "cardio" ? 1 : 3,
+    reps: category === "cardio" ? "10 min" : "10-12",
+    rest: category === "cardio" ? "–" : "60s",
+  };
 }
 
-export default function WorkoutBuilder({ templateId, onDone, onCancel }: Props) {
+export default function WorkoutBuilder({ templateId, initialCategory, onDone, onCancel }: Props) {
   const existing = templateId ? getTemplates().find((t) => t.id === templateId) : null;
 
+  const [category, setCategory] = useState<WorkoutCategory>(existing?.category ?? initialCategory);
   const [name, setName] = useState(existing?.name ?? "");
   const [eyebrow, setEyebrow] = useState(existing?.eyebrow ?? "");
-  const [exercises, setExercises] = useState<ExerciseDef[]>(existing?.exercises ?? [newExercise()]);
+  const [exercises, setExercises] = useState<ExerciseDef[]>(existing?.exercises ?? [newExercise(initialCategory)]);
   const [error, setError] = useState("");
 
   function updateExercise(idx: number, patch: Partial<ExerciseDef>) {
@@ -50,7 +58,7 @@ export default function WorkoutBuilder({ templateId, onDone, onCancel }: Props) 
   }
 
   function addExercise() {
-    setExercises((prev) => [...prev, newExercise()]);
+    setExercises((prev) => [...prev, newExercise(category)]);
   }
 
   function handleSave() {
@@ -69,6 +77,7 @@ export default function WorkoutBuilder({ templateId, onDone, onCancel }: Props) 
       id: existing?.id ?? `${slugify(name)}_${Date.now()}`,
       name: name.trim(),
       eyebrow: eyebrow.trim() || "Workout",
+      category,
       exercises: cleanExercises,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     };
@@ -89,6 +98,20 @@ export default function WorkoutBuilder({ templateId, onDone, onCancel }: Props) 
               <h1 className="title">Define Your Session</h1>
             </div>
           </div>
+        </div>
+
+        <div className="tab-row">
+          <button
+            className={`tab-btn${category === "strength" ? " active" : ""}`}
+            onClick={() => setCategory("strength")}
+          >
+            <Dumbbell size={13} strokeWidth={2.5} style={{ verticalAlign: -2, marginRight: 6 }} />
+            Strength
+          </button>
+          <button className={`tab-btn${category === "cardio" ? " active" : ""}`} onClick={() => setCategory("cardio")}>
+            <Activity size={13} strokeWidth={2.5} style={{ verticalAlign: -2, marginRight: 6 }} />
+            Cardio
+          </button>
         </div>
 
         <div className="card" style={{ marginBottom: 12 }}>
@@ -114,7 +137,7 @@ export default function WorkoutBuilder({ templateId, onDone, onCancel }: Props) 
             <div key={ex.id} className="card">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
                 <div className="eyebrow" style={{ marginBottom: 0 }}>
-                  Exercise {idx + 1}
+                  {category === "cardio" ? "Segment" : "Exercise"} {idx + 1}
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <button className="icon-btn" onClick={() => moveExercise(idx, -1)} aria-label="Move up" disabled={idx === 0}>
@@ -135,14 +158,14 @@ export default function WorkoutBuilder({ templateId, onDone, onCancel }: Props) 
               </div>
               <input
                 className="input"
-                placeholder="Exercise name"
+                placeholder={category === "cardio" ? "Segment name, e.g. Running (Treadmill)" : "Exercise name"}
                 value={ex.name}
                 onChange={(e) => updateExercise(idx, { name: e.target.value })}
                 style={{ marginBottom: 8 }}
               />
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
                 <div>
-                  <label className="label">Sets</label>
+                  <label className="label">{category === "cardio" ? "Rounds" : "Sets"}</label>
                   <input
                     className="input"
                     type="number"
@@ -152,10 +175,10 @@ export default function WorkoutBuilder({ templateId, onDone, onCancel }: Props) 
                   />
                 </div>
                 <div>
-                  <label className="label">Reps</label>
+                  <label className="label">{category === "cardio" ? "Duration" : "Reps"}</label>
                   <input
                     className="input"
-                    placeholder="10-12"
+                    placeholder={category === "cardio" ? "10 min" : "10-12"}
                     value={ex.reps}
                     onChange={(e) => updateExercise(idx, { reps: e.target.value })}
                   />
@@ -164,7 +187,7 @@ export default function WorkoutBuilder({ templateId, onDone, onCancel }: Props) 
                   <label className="label">Rest</label>
                   <input
                     className="input"
-                    placeholder="60s"
+                    placeholder={category === "cardio" ? "–" : "60s"}
                     value={ex.rest}
                     onChange={(e) => updateExercise(idx, { rest: e.target.value })}
                   />
@@ -176,7 +199,7 @@ export default function WorkoutBuilder({ templateId, onDone, onCancel }: Props) 
 
         <button className="btn btn-block" style={{ marginTop: 12 }} onClick={addExercise}>
           <Plus size={14} strokeWidth={2.5} />
-          Add Exercise
+          Add {category === "cardio" ? "Segment" : "Exercise"}
         </button>
 
         {error && <div className="banner banner-warn">{error}</div>}

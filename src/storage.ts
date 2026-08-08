@@ -1,4 +1,4 @@
-import type { LastWeights, WorkoutSession, WorkoutTemplate } from "./types";
+import type { LastWeights, WorkoutCategory, WorkoutSession, WorkoutTemplate } from "./types";
 
 const LS_TEMPLATES = "wt:templates";
 const LS_HISTORY = "wt:history";
@@ -29,6 +29,7 @@ const SEED_TEMPLATES: WorkoutTemplate[] = [
     id: "full-body-machines",
     name: "40-Min Session",
     eyebrow: "Full Body · Machines",
+    category: "strength",
     createdAt: new Date().toISOString(),
     exercises: [
       { id: "leg_press", name: "Leg Press", sets: 3, reps: "10-12", rest: "60s" },
@@ -45,6 +46,7 @@ const SEED_TEMPLATES: WorkoutTemplate[] = [
     id: "push-day-machines",
     name: "Push Day",
     eyebrow: "Chest · Shoulders · Triceps",
+    category: "strength",
     createdAt: new Date().toISOString(),
     exercises: [
       { id: "chest_press_push", name: "Chest Press Machine", sets: 3, reps: "10-12", rest: "60s" },
@@ -59,6 +61,7 @@ const SEED_TEMPLATES: WorkoutTemplate[] = [
     id: "pull-day-machines",
     name: "Pull Day",
     eyebrow: "Back · Biceps",
+    category: "strength",
     createdAt: new Date().toISOString(),
     exercises: [
       { id: "lat_pulldown_pull", name: "Lat Pulldown", sets: 3, reps: "10-12", rest: "60s" },
@@ -72,6 +75,7 @@ const SEED_TEMPLATES: WorkoutTemplate[] = [
     id: "leg-day-machines",
     name: "Leg Day",
     eyebrow: "Quads · Hamstrings · Calves",
+    category: "strength",
     createdAt: new Date().toISOString(),
     exercises: [
       { id: "leg_press_legs", name: "Leg Press", sets: 3, reps: "10-12", rest: "60s" },
@@ -80,6 +84,44 @@ const SEED_TEMPLATES: WorkoutTemplate[] = [
       { id: "leg_curl_legs", name: "Seated Leg Curl", sets: 3, reps: "12-15", rest: "45s" },
       { id: "calf_raise", name: "Calf Raise Machine", sets: 3, reps: "15-20", rest: "45s" },
       { id: "core_legs", name: "Torso Rotation / Plank", sets: 2, reps: "12-15 or 30-45s", rest: "45s" },
+    ],
+  },
+  {
+    id: "cardio-20",
+    name: "20-Minute Cardio",
+    eyebrow: "Cardio · 20 Min",
+    category: "cardio",
+    createdAt: new Date().toISOString(),
+    exercises: [
+      { id: "cardio20_warmup", name: "Warm-Up Walk (Treadmill)", sets: 1, reps: "5 min", rest: "–" },
+      { id: "cardio20_run", name: "Running (Treadmill)", sets: 1, reps: "10 min", rest: "–" },
+      { id: "cardio20_stairs", name: "Stairmaster", sets: 1, reps: "5 min", rest: "–" },
+    ],
+  },
+  {
+    id: "cardio-30",
+    name: "30-Minute Cardio",
+    eyebrow: "Cardio · 30 Min",
+    category: "cardio",
+    createdAt: new Date().toISOString(),
+    exercises: [
+      { id: "cardio30_warmup", name: "Warm-Up Walk (Treadmill)", sets: 1, reps: "5 min", rest: "–" },
+      { id: "cardio30_run", name: "Running (Treadmill)", sets: 1, reps: "12 min", rest: "–" },
+      { id: "cardio30_stairs", name: "Stairmaster", sets: 1, reps: "10 min", rest: "–" },
+      { id: "cardio30_cooldown", name: "Cool-Down Walk (Treadmill)", sets: 1, reps: "3 min", rest: "–" },
+    ],
+  },
+  {
+    id: "cardio-40",
+    name: "40-Minute Cardio",
+    eyebrow: "Cardio · 40 Min",
+    category: "cardio",
+    createdAt: new Date().toISOString(),
+    exercises: [
+      { id: "cardio40_warmup", name: "Warm-Up Walk (Treadmill)", sets: 1, reps: "5 min", rest: "–" },
+      { id: "cardio40_run", name: "Running (Treadmill)", sets: 1, reps: "15 min", rest: "–" },
+      { id: "cardio40_stairs", name: "Stairmaster", sets: 1, reps: "15 min", rest: "–" },
+      { id: "cardio40_cooldown", name: "Cool-Down Walk (Treadmill)", sets: 1, reps: "5 min", rest: "–" },
     ],
   },
 ];
@@ -199,8 +241,16 @@ export function importAllData(jsonText: string): { ok: boolean; error?: string }
   }
 }
 
-export function sessionToCSV(session: WorkoutSession, exerciseNames: Record<string, string>): string {
-  const rows = [["Exercise", "Set", "Weight (kg)", "Reps", "Difficulty", "Done"]];
+export function sessionToCSV(
+  session: WorkoutSession,
+  exerciseNames: Record<string, string>,
+  category: WorkoutCategory = "strength"
+): string {
+  const headers =
+    category === "cardio"
+      ? ["Exercise", "Segment", "Distance/Level", "Duration (min)", "Effort", "Done"]
+      : ["Exercise", "Set", "Weight (kg)", "Reps", "Difficulty", "Done"];
+  const rows = [headers];
   for (const [exId, sets] of Object.entries(session.log)) {
     sets.forEach((s, i) => {
       rows.push([

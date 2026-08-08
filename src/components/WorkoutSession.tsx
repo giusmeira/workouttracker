@@ -96,7 +96,11 @@ export default function WorkoutSession({ template, onExit }: Props) {
       if (patch.weight !== undefined) current.autoWeight = false;
       sets[idx] = current;
 
-      if ((patch.weight !== undefined || patch.difficulty !== undefined) && idx + 1 < sets.length) {
+      if (
+        template.category === "strength" &&
+        (patch.weight !== undefined || patch.difficulty !== undefined) &&
+        idx + 1 < sets.length
+      ) {
         const base = parseFloat(current.weight);
         if (current.weight !== "" && !Number.isNaN(base)) {
           const nextSet = sets[idx + 1];
@@ -137,7 +141,7 @@ export default function WorkoutSession({ template, onExit }: Props) {
     } else {
       const names: Record<string, string> = {};
       for (const ex of template.exercises) names[ex.id] = ex.name;
-      downloadTextFile(`${template.id}-${stamp}.csv`, sessionToCSV(session, names), "text/csv");
+      downloadTextFile(`${template.id}-${stamp}.csv`, sessionToCSV(session, names, template.category), "text/csv");
     }
   }
 
@@ -184,7 +188,11 @@ export default function WorkoutSession({ template, onExit }: Props) {
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 15, fontWeight: 700 }}>{ex.name}</div>
                     <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>
-                      {ex.sets} × {ex.reps} · rest {ex.rest}
+                      {template.category === "cardio"
+                        ? ex.sets > 1
+                          ? `${ex.sets} × ${ex.reps}`
+                          : ex.reps
+                        : `${ex.sets} × ${ex.reps} · rest ${ex.rest}`}
                     </div>
                   </div>
                 </div>
@@ -198,9 +206,9 @@ export default function WorkoutSession({ template, onExit }: Props) {
                         </div>
                         <input
                           className="input"
-                          type="number"
+                          type={template.category === "cardio" ? "text" : "number"}
                           inputMode="decimal"
-                          placeholder="kg"
+                          placeholder={template.category === "cardio" ? "lvl/km" : "kg"}
                           value={s.weight}
                           onChange={(e) => updateSet(ex.id, idx, { weight: e.target.value })}
                           disabled={finished}
@@ -209,7 +217,7 @@ export default function WorkoutSession({ template, onExit }: Props) {
                           className="input"
                           type="number"
                           inputMode="numeric"
-                          placeholder="reps"
+                          placeholder={template.category === "cardio" ? "min" : "reps"}
                           value={s.reps}
                           onChange={(e) => updateSet(ex.id, idx, { reps: e.target.value })}
                           disabled={finished}

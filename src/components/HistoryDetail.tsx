@@ -28,6 +28,7 @@ export default function HistoryDetail({ sessionId, onBack }: Props) {
   }
 
   const template = getTemplates().find((t) => t.id === session.templateId);
+  const category = template?.category ?? "strength";
   const exerciseNames: Record<string, string> = {};
   for (const exId of Object.keys(session.log)) {
     exerciseNames[exId] = template?.exercises.find((e) => e.id === exId)?.name ?? exId;
@@ -38,7 +39,11 @@ export default function HistoryDetail({ sessionId, onBack }: Props) {
     if (format === "json") {
       downloadTextFile(`${session.templateId}-${session.date}.json`, JSON.stringify(session, null, 2));
     } else {
-      downloadTextFile(`${session.templateId}-${session.date}.csv`, sessionToCSV(session, exerciseNames), "text/csv");
+      downloadTextFile(
+        `${session.templateId}-${session.date}.csv`,
+        sessionToCSV(session, exerciseNames, category),
+        "text/csv"
+      );
     }
   }
 
@@ -84,8 +89,8 @@ export default function HistoryDetail({ sessionId, onBack }: Props) {
                     }}
                   >
                     <span style={{ color: "var(--muted)", fontSize: 11 }}>SET {idx + 1}</span>
-                    <span>{s.weight ? `${s.weight} kg` : "—"}</span>
-                    <span>{s.reps ? `${s.reps} reps` : "—"}</span>
+                    <span>{s.weight ? (category === "cardio" ? s.weight : `${s.weight} kg`) : "—"}</span>
+                    <span>{s.reps ? (category === "cardio" ? `${s.reps} min` : `${s.reps} reps`) : "—"}</span>
                     <span style={{ color: s.difficulty ? DIFF_COLOR[s.difficulty] : "var(--muted)", fontWeight: 700, textTransform: "capitalize" }}>
                       {s.difficulty ?? (s.done ? "done" : "—")}
                     </span>

@@ -1,19 +1,37 @@
-import { useRef } from "react";
-import { Dumbbell, History as HistoryIcon, Pencil, Plus, Trash2, Upload, Download } from "lucide-react";
-import type { WorkoutTemplate } from "../types";
+import { useRef, useState } from "react";
+import { Activity, Dumbbell, History as HistoryIcon, Pencil, Plus, Trash2, Upload, Download } from "lucide-react";
+import type { WorkoutCategory, WorkoutTemplate } from "../types";
 import { deleteTemplate, downloadTextFile, exportAllData, importAllData } from "../storage";
 
 interface Props {
   templates: WorkoutTemplate[];
   onStart: (templateId: string) => void;
   onEdit: (templateId: string) => void;
-  onNew: () => void;
+  onNew: (category: WorkoutCategory) => void;
   onHistory: () => void;
   onTemplatesChanged: () => void;
 }
 
+function cardioSummary(t: WorkoutTemplate): string {
+  const totalMinutes = t.exercises.reduce((a, ex) => {
+    const match = ex.reps.match(/\d+/);
+    return a + (match ? parseInt(match[0], 10) : 0);
+  }, 0);
+  return `${t.exercises.length} segment${t.exercises.length === 1 ? "" : "s"} · ~${totalMinutes} min`;
+}
+
+function strengthSummary(t: WorkoutTemplate): string {
+  return `${t.exercises.length} exercise${t.exercises.length === 1 ? "" : "s"} · ${t.exercises.reduce(
+    (a, ex) => a + ex.sets,
+    0
+  )} sets`;
+}
+
 export default function Home({ templates, onStart, onEdit, onNew, onHistory, onTemplatesChanged }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [tab, setTab] = useState<WorkoutCategory>("strength");
+
+  const visibleTemplates = templates.filter((t) => t.category === tab);
 
   function handleDelete(id: string, name: string) {
     if (!window.confirm(`Delete workout "${name}"? This won't delete past history.`)) return;
@@ -58,19 +76,31 @@ export default function Home({ templates, onStart, onEdit, onNew, onHistory, onT
           </button>
         </div>
 
-        {templates.length === 0 ? (
-          <div className="empty-state">No workouts yet. Create one to get started.</div>
+        <div className="tab-row">
+          <button className={`tab-btn${tab === "strength" ? " active" : ""}`} onClick={() => setTab("strength")}>
+            <Dumbbell size={13} strokeWidth={2.5} style={{ verticalAlign: -2, marginRight: 6 }} />
+            Strength
+          </button>
+          <button className={`tab-btn${tab === "cardio" ? " active" : ""}`} onClick={() => setTab("cardio")}>
+            <Activity size={13} strokeWidth={2.5} style={{ verticalAlign: -2, marginRight: 6 }} />
+            Cardio
+          </button>
+        </div>
+
+        {visibleTemplates.length === 0 ? (
+          <div className="empty-state">
+            No {tab} workouts yet. Create one to get started.
+          </div>
         ) : (
           <div className="list">
-            {templates.map((t) => (
+            {visibleTemplates.map((t) => (
               <div key={t.id} className="card">
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
                   <div style={{ flex: 1 }} className="card-clickable" onClick={() => onStart(t.id)}>
                     <div className="eyebrow">{t.eyebrow || "Workout"}</div>
                     <div style={{ fontSize: 16, fontWeight: 700 }}>{t.name}</div>
                     <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>
-                      {t.exercises.length} exercise{t.exercises.length === 1 ? "" : "s"} ·{" "}
-                      {t.exercises.reduce((a, ex) => a + ex.sets, 0)} sets
+                      {t.category === "cardio" ? cardioSummary(t) : strengthSummary(t)}
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 6 }}>
@@ -87,7 +117,11 @@ export default function Home({ templates, onStart, onEdit, onNew, onHistory, onT
                   style={{ marginTop: 12 }}
                   onClick={() => onStart(t.id)}
                 >
-                  <Dumbbell size={14} strokeWidth={2.5} />
+                  {t.category === "cardio" ? (
+                    <Activity size={14} strokeWidth={2.5} />
+                  ) : (
+                    <Dumbbell size={14} strokeWidth={2.5} />
+                  )}
                   Start Workout
                 </button>
               </div>
@@ -95,9 +129,9 @@ export default function Home({ templates, onStart, onEdit, onNew, onHistory, onT
           </div>
         )}
 
-        <button className="btn btn-block" style={{ marginTop: 14 }} onClick={onNew}>
+        <button className="btn btn-block" style={{ marginTop: 14 }} onClick={() => onNew(tab)}>
           <Plus size={14} strokeWidth={2.5} />
-          New Workout
+          New {tab === "cardio" ? "Cardio" : "Strength"} Workout
         </button>
 
         <div style={{ display: "flex", gap: 8, marginTop: 24 }}>

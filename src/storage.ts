@@ -132,6 +132,17 @@ export function getTemplates(): WorkoutTemplate[] {
   const existingIds = new Set(templates.map((t) => t.id));
 
   let changed = false;
+
+  // Migrate templates saved before `category` existed (defaulted to strength,
+  // the only category that existed at the time) so they don't vanish from
+  // both tabs.
+  for (const t of templates) {
+    if (!t.category) {
+      t.category = "strength";
+      changed = true;
+    }
+  }
+
   for (const seed of SEED_TEMPLATES) {
     if (seededIds.has(seed.id)) continue;
     seededIds.add(seed.id);

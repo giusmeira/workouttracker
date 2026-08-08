@@ -4,6 +4,7 @@ const LS_TEMPLATES = "wt:templates";
 const LS_HISTORY = "wt:history";
 const LS_LAST_WEIGHTS = "wt:lastWeights";
 const LS_ACTIVE_SESSION = "wt:activeSession";
+const LS_SEEDED_IDS = "wt:seededDefaultIds";
 
 export const WEIGHT_BUMP_MIN_KG = 2;
 export const WEIGHT_BUMP_MAX_KG = 5;
@@ -23,30 +24,88 @@ function write<T>(key: string, value: T) {
   localStorage.setItem(key, JSON.stringify(value));
 }
 
-const SEED_TEMPLATE: WorkoutTemplate = {
-  id: "full-body-machines",
-  name: "40-Min Session",
-  eyebrow: "Full Body · Machines",
-  createdAt: new Date().toISOString(),
-  exercises: [
-    { id: "leg_press", name: "Leg Press", sets: 3, reps: "10-12", rest: "60s" },
-    { id: "hack_squat", name: "Hack Squat Machine", sets: 3, reps: "10-12", rest: "60s" },
-    { id: "chest_press", name: "Chest Press Machine", sets: 3, reps: "10-12", rest: "60s" },
-    { id: "seated_row", name: "Seated Row Machine", sets: 3, reps: "10-12", rest: "60s" },
-    { id: "lat_pulldown", name: "Lat Pulldown", sets: 3, reps: "10-12", rest: "60s" },
-    { id: "shoulder_press", name: "Shoulder Press Machine", sets: 3, reps: "10-12", rest: "60s" },
-    { id: "leg_curl", name: "Seated Leg Curl", sets: 2, reps: "12-15", rest: "45s" },
-    { id: "core", name: "Torso Rotation / Plank", sets: 2, reps: "12-15 or 30-45s", rest: "45s" },
-  ],
-};
+const SEED_TEMPLATES: WorkoutTemplate[] = [
+  {
+    id: "full-body-machines",
+    name: "40-Min Session",
+    eyebrow: "Full Body · Machines",
+    createdAt: new Date().toISOString(),
+    exercises: [
+      { id: "leg_press", name: "Leg Press", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "hack_squat", name: "Hack Squat Machine", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "chest_press", name: "Chest Press Machine", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "seated_row", name: "Seated Row Machine", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "lat_pulldown", name: "Lat Pulldown", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "shoulder_press", name: "Shoulder Press Machine", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "leg_curl", name: "Seated Leg Curl", sets: 2, reps: "12-15", rest: "45s" },
+      { id: "core", name: "Torso Rotation / Plank", sets: 2, reps: "12-15 or 30-45s", rest: "45s" },
+    ],
+  },
+  {
+    id: "push-day-machines",
+    name: "Push Day",
+    eyebrow: "Chest · Shoulders · Triceps",
+    createdAt: new Date().toISOString(),
+    exercises: [
+      { id: "chest_press_push", name: "Chest Press Machine", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "incline_chest_press", name: "Incline Chest Press Machine", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "shoulder_press_push", name: "Shoulder Press Machine", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "pec_deck", name: "Pec Deck / Chest Fly", sets: 3, reps: "12-15", rest: "45s" },
+      { id: "lateral_raise", name: "Lateral Raise Machine", sets: 2, reps: "12-15", rest: "45s" },
+      { id: "triceps_pushdown", name: "Triceps Pushdown", sets: 3, reps: "12-15", rest: "45s" },
+    ],
+  },
+  {
+    id: "pull-day-machines",
+    name: "Pull Day",
+    eyebrow: "Back · Biceps",
+    createdAt: new Date().toISOString(),
+    exercises: [
+      { id: "lat_pulldown_pull", name: "Lat Pulldown", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "seated_row_pull", name: "Seated Row Machine", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "assisted_pullup", name: "Assisted Pull-Up Machine", sets: 3, reps: "8-10", rest: "60s" },
+      { id: "rear_delt_fly", name: "Rear Delt Fly Machine", sets: 2, reps: "12-15", rest: "45s" },
+      { id: "bicep_curl_machine", name: "Bicep Curl Machine", sets: 3, reps: "12-15", rest: "45s" },
+    ],
+  },
+  {
+    id: "leg-day-machines",
+    name: "Leg Day",
+    eyebrow: "Quads · Hamstrings · Calves",
+    createdAt: new Date().toISOString(),
+    exercises: [
+      { id: "leg_press_legs", name: "Leg Press", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "hack_squat_legs", name: "Hack Squat Machine", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "leg_extension", name: "Leg Extension", sets: 3, reps: "12-15", rest: "45s" },
+      { id: "leg_curl_legs", name: "Seated Leg Curl", sets: 3, reps: "12-15", rest: "45s" },
+      { id: "calf_raise", name: "Calf Raise Machine", sets: 3, reps: "15-20", rest: "45s" },
+      { id: "core_legs", name: "Torso Rotation / Plank", sets: 2, reps: "12-15 or 30-45s", rest: "45s" },
+    ],
+  },
+];
 
 export function getTemplates(): WorkoutTemplate[] {
-  const existing = read<WorkoutTemplate[] | null>(LS_TEMPLATES, null);
-  if (existing === null) {
-    write(LS_TEMPLATES, [SEED_TEMPLATE]);
-    return [SEED_TEMPLATE];
+  const templates = read<WorkoutTemplate[]>(LS_TEMPLATES, []);
+  const seededIds = new Set(read<string[]>(LS_SEEDED_IDS, []));
+  const existingIds = new Set(templates.map((t) => t.id));
+
+  let changed = false;
+  for (const seed of SEED_TEMPLATES) {
+    if (seededIds.has(seed.id)) continue;
+    seededIds.add(seed.id);
+    if (!existingIds.has(seed.id)) {
+      templates.push(seed);
+      existingIds.add(seed.id);
+    }
+    changed = true;
   }
-  return existing;
+
+  if (changed) {
+    write(LS_TEMPLATES, templates);
+    write(LS_SEEDED_IDS, [...seededIds]);
+  }
+
+  return templates;
 }
 
 export function saveTemplates(templates: WorkoutTemplate[]) {

@@ -87,6 +87,22 @@ const SEED_TEMPLATES: WorkoutTemplate[] = [
     ],
   },
   {
+    id: "legs-push-full-body",
+    name: "Full Body: Legs + Push",
+    eyebrow: "Legs · Push · Barbell/Cable",
+    category: "strength",
+    createdAt: new Date().toISOString(),
+    exercises: [
+      { id: "legs_push_back_squat", name: "Barbell Back Squat", sets: 4, reps: "6-8", rest: "90s" },
+      { id: "legs_push_incline_press", name: "Smith Machine Incline Press", sets: 3, reps: "8-10", rest: "75s" },
+      { id: "legs_push_rdl", name: "Barbell Romanian Deadlift", sets: 3, reps: "8-10", rest: "75s" },
+      { id: "legs_push_shoulder_press", name: "Cable Standing Shoulder Press", sets: 3, reps: "10-12", rest: "60s" },
+      { id: "legs_push_lunges", name: "Walking Dumbbell Lunges", sets: 3, reps: "10/leg", rest: "60s" },
+      { id: "legs_push_tricep_pushdown", name: "Cable Tricep Pushdown", sets: 2, reps: "12-15", rest: "45s" },
+      { id: "legs_push_face_pull", name: "Cable Face Pull", sets: 2, reps: "15", rest: "45s" },
+    ],
+  },
+  {
     id: "cardio-20",
     name: "20-Minute Cardio",
     eyebrow: "Cardio · 20 Min",

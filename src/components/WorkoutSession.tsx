@@ -74,7 +74,11 @@ const DIFFICULTIES: { value: Exclude<Difficulty, null>; label: string }[] = [
 export default function WorkoutSession({ template, onExit }: Props) {
   const [session, setSession] = useState<WorkoutSessionType>(() => {
     const draft = getActiveSession();
-    if (draft && draft.templateId === template.id && !draft.completedAt) return draft;
+    if (draft && draft.templateId === template.id && !draft.completedAt) {
+      // Merge onto a full skeleton in case the template's exercises changed
+      // (added/removed) since this draft was saved.
+      return { ...draft, log: { ...emptyLog(template), ...draft.log } };
+    }
     return buildFreshSession(template);
   });
   const [finished, setFinished] = useState(false);

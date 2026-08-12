@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { WorkoutCategory, WorkoutTemplate } from "./types";
-import { getActiveSession, getTemplates } from "./storage";
+import type { WorkoutCategory, WorkoutSession as WorkoutSessionType, WorkoutTemplate } from "./types";
+import { getActiveSession, getTemplates, setActiveSession } from "./storage";
 import Home from "./components/Home";
 import WorkoutBuilder from "./components/WorkoutBuilder";
 import WorkoutSession from "./components/WorkoutSession";
@@ -17,24 +17,33 @@ type View =
 export default function App() {
   const [view, setView] = useState<View>({ name: "home" });
   const [templates, setTemplates] = useState<WorkoutTemplate[]>([]);
+  const [draftSession, setDraftSession] = useState<WorkoutSessionType | null>(null);
 
   useEffect(() => {
     refreshTemplates();
-    const draft = getActiveSession();
-    if (draft && !draft.completedAt) {
-      setView({ name: "session", templateId: draft.templateId });
-    }
+    refreshDraft();
   }, []);
 
   function refreshTemplates() {
     setTemplates(getTemplates());
   }
 
+  function refreshDraft() {
+    const draft = getActiveSession();
+    setDraftSession(draft && !draft.completedAt ? draft : null);
+  }
+
   if (view.name === "home") {
     return (
       <Home
         templates={templates}
+        draftSession={draftSession}
         onStart={(templateId) => setView({ name: "session", templateId })}
+        onResumeDraft={(templateId) => setView({ name: "session", templateId })}
+        onDiscardDraft={() => {
+          setActiveSession(null);
+          refreshDraft();
+        }}
         onEdit={(templateId) => {
           const template = templates.find((t) => t.id === templateId);
           setView({ name: "builder", templateId, initialCategory: template?.category ?? "strength" });
@@ -66,7 +75,15 @@ export default function App() {
       setView({ name: "home" });
       return null;
     }
-    return <WorkoutSession template={template} onExit={() => setView({ name: "home" })} />;
+    return (
+      <WorkoutSession
+        template={template}
+        onExit={() => {
+          refreshDraft();
+          setView({ name: "home" });
+        }}
+      />
+    );
   }
 
   if (view.name === "history") {

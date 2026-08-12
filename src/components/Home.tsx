@@ -1,11 +1,14 @@
 import { useRef, useState } from "react";
-import { Activity, Dumbbell, History as HistoryIcon, Pencil, Plus, Trash2, Upload, Download } from "lucide-react";
-import type { WorkoutCategory, WorkoutTemplate } from "../types";
+import { Activity, Dumbbell, History as HistoryIcon, Pencil, Plus, Trash2, Upload, Download, X } from "lucide-react";
+import type { WorkoutCategory, WorkoutSession, WorkoutTemplate } from "../types";
 import { deleteTemplate, downloadTextFile, exportAllData, importAllData } from "../storage";
 
 interface Props {
   templates: WorkoutTemplate[];
+  draftSession: WorkoutSession | null;
   onStart: (templateId: string) => void;
+  onResumeDraft: (templateId: string) => void;
+  onDiscardDraft: () => void;
   onEdit: (templateId: string) => void;
   onNew: (category: WorkoutCategory) => void;
   onHistory: () => void;
@@ -27,11 +30,35 @@ function strengthSummary(t: WorkoutTemplate): string {
   )} sets`;
 }
 
-export default function Home({ templates, onStart, onEdit, onNew, onHistory, onTemplatesChanged }: Props) {
+export default function Home({
+  templates,
+  draftSession,
+  onStart,
+  onResumeDraft,
+  onDiscardDraft,
+  onEdit,
+  onNew,
+  onHistory,
+  onTemplatesChanged,
+}: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [tab, setTab] = useState<WorkoutCategory>("strength");
 
   const visibleTemplates = templates.filter((t) => t.category === tab);
+  const draftTemplate = draftSession ? templates.find((t) => t.id === draftSession.templateId) : undefined;
+  const draftDoneSets = draftSession
+    ? Object.values(draftSession.log).reduce((a, sets) => a + sets.filter((s) => s.done).length, 0)
+    : 0;
+  const draftTotalSets = draftSession
+    ? draftTemplate
+      ? draftTemplate.exercises.reduce((a, ex) => a + ex.sets, 0)
+      : Object.values(draftSession.log).reduce((a, sets) => a + sets.length, 0)
+    : 0;
+
+  function handleDiscardDraft() {
+    if (!window.confirm("Discard this in-progress workout? Anything logged so far will be lost.")) return;
+    onDiscardDraft();
+  }
 
   function handleDelete(id: string, name: string) {
     if (!window.confirm(`Delete workout "${name}"? This won't delete past history.`)) return;
@@ -75,6 +102,30 @@ export default function Home({ templates, onStart, onEdit, onNew, onHistory, onT
             <HistoryIcon size={16} strokeWidth={2.5} />
           </button>
         </div>
+
+        {draftSession && (
+          <div className="card" style={{ marginBottom: 14, borderColor: "var(--accent)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+              <div>
+                <div className="eyebrow">In Progress</div>
+                <div style={{ fontSize: 16, fontWeight: 700 }}>{draftTemplate?.name ?? draftSession.templateName}</div>
+                <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>
+                  {draftDoneSets}/{draftTotalSets} sets logged · {draftSession.date}
+                </div>
+              </div>
+              <button className="icon-btn" onClick={handleDiscardDraft} aria-label="Discard in-progress workout">
+                <X size={14} strokeWidth={2.5} />
+              </button>
+            </div>
+            <button
+              className="btn btn-primary btn-block"
+              style={{ marginTop: 12 }}
+              onClick={() => onResumeDraft(draftSession.templateId)}
+            >
+              Resume Workout
+            </button>
+          </div>
+        )}
 
         <div className="tab-row">
           <button className={`tab-btn${tab === "strength" ? " active" : ""}`} onClick={() => setTab("strength")}>
